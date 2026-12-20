@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>جادو | دنیای فال و سرگرمی</title>
+  <meta name="description" content="برای سرگرمی نیت کن و از میان ۵۰ فال و بازی، فال حافظ، تاروت، قهوه، عشق، فال روزانه یا یک بازی ذهن‌خوانی را انتخاب کن.">
+  <meta name="theme-color" content="#100b1b">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <a class="skip" href="#main">رفتن به محتوا</a>
+  <header class="top">
+    <div class="wrap top-in">
+      <button id="menu" class="round" type="button" aria-label="فهرست" aria-controls="nav" aria-expanded="false"></button>
+      <a class="brand" href="#" aria-label="جادو، خانه"><span class="moon-logo"></span>جادو</a>
+      <nav id="nav" aria-label="منوی اصلی">
+        <a href="#">خانه</a>
+        <a href="#all">همه فال‌ها</a>
+        <a href="#daily">فال روزانه</a>
+        <a href="#dreams">تعبیر خواب</a>
+        <a href="#about">درباره جادو</a>
+      </nav>
+      <div class="top-actions">
+        <button type="button" class="round" id="search" aria-label="جست‌وجو" title="جست‌وجو"></button>
+        <button type="button" class="round" id="sound" aria-label="صدای جادو" aria-pressed="true"></button>
+        <a class="fav-link" href="#favorites" aria-label="علاقه‌مندی‌ها"><span>علاقه‌مندی‌ها</span></a>
+      </div>
+    </div>
+  </header>
+  <main id="main" tabindex="-1">
+    <div class="wrap inner">
+      <h1>دنیای فال و جادو</h1>
+      <p>در حال باز کردن جادو… اگر صفحه باز نشد، <a href="">دوباره بارگذاری کن</a>.</p>
+    </div>
+  </main>
+  <footer class="foot">
+    <div class="wrap">
+      <div class="end-nav">
+        <a class="brand" href="#"><span class="moon-logo"></span>جادو</a>
+        <a href="#all">همه فال‌ها</a>
+        <a href="#decide">تصمیم‌ساز</a>
+        <a href="#favorites">علاقه‌مندی‌ها</a>
+        <a href="#about">راهنما و حریم خصوصی</a>
+      </div>
+      <p>فال‌ها و بازی‌های جادو فقط برای سرگرمی‌اند و آینده را پیش‌بینی نمی‌کنند. برای تصمیم‌های مهم از متخصص کمک بگیر.</p>
+      <p>متن ۴۹۵ غزل حافظ از <a href="https://ganjoor.net/hafez/ghazal" target="_blank" rel="noopener">گنجور</a> است.</p>
+    </div>
+  </footer>
+  <div id="toast" role="status"></div>
+  <noscript><p class="wrap">برای دیدن فال‌ها، جاوااسکریپت مرورگر را روشن کن.</p></noscript>
+  <script id="app-loader">
+    // Chrome and Edge block external ES modules on file://. Preserve deep links.
+    if (location.protocol === 'file:') location.replace('./dist/jadoo.html' + location.hash);
+    else import('./js/app.js');
+  </script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+{
+  "name": "جادو — دنیای فال و سرگرمی",
+  "short_name": "جادو",
+  "description": "فال حافظ، تاروت، کف‌بینی، ابجد و ده‌ها فال دیگر. همه برای سرگرمی.",
+  "lang": "fa",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#100b1b",
+  "theme_color": "#100b1b",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

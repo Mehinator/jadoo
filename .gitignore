@@ -1,0 +1,10 @@
+# Built output: GitHub Actions rebuilds it on every push.
+dist/
+
+# Local QA screenshots, test scripts and backups
+.jadoo-qa-*/
+*.zip
+
+# Local tools
+.claude/
+node_modules/
