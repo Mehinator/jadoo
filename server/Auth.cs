@@ -100,13 +100,16 @@ public static partial class Auth
         pw.Length > 128 ? "رمز نباید بیشتر از ۱۲۸ حرف باشد." : null;
 
     /// <summary>Passwords travel only over https, except while developing on this computer.</summary>
-    static IResult? NeedsHttps(HttpContext ctx)
+    /// <summary>Passwords only travel over HTTPS (or while developing, or when Site:AllowHttpPasswords says so).</summary>
+    public static bool PasswordsAllowed(HttpContext ctx)
     {
         var env = ctx.RequestServices.GetRequiredService<IWebHostEnvironment>();
         var config = ctx.RequestServices.GetRequiredService<IConfiguration>();
-        if (ctx.Request.IsHttps || env.IsDevelopment() || config.GetValue<bool>("Site:AllowHttpPasswords")) return null;
-        return Err(403, "ورود با رمز فقط روی نشانی امن (https) ممکن است. فعلاً با تلگرام وارد شو.");
+        return ctx.Request.IsHttps || env.IsDevelopment() || config.GetValue<bool>("Site:AllowHttpPasswords");
     }
+
+    static IResult? NeedsHttps(HttpContext ctx) => PasswordsAllowed(ctx) ? null
+        : Err(403, "ورود با ایمیل و رمز فقط روی نشانی امن (https) ممکن است و به‌زودی باز می‌شود.");
 
     public static string NewSession(System.Data.IDbConnection c, long userId)
     {

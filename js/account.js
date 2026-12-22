@@ -34,7 +34,8 @@ async function signOut(everywhere = false) {
 async function loadInfo() {
   if (info) return info;
   info = await serverInfo();
-  store.set('apiSeen', true);
+  // Accounts show up only once there is a way to sign in: the bot, or passwords over HTTPS.
+  store.set('apiSeen', !!(info.bot || info.passwords));
   return info;
 }
 
@@ -225,10 +226,11 @@ function signInPanel({ onDone, intro }) {
   const body = h('div', { class: 'signin-body' }, h('p', { class: 'fine', role: 'status' }, 'در حال وصل شدن به جادو…'));
   panel.append(body);
   loadInfo().then(i => {
+    if (!i.bot && !i.passwords) return body.replaceChildren(h('p', { class: 'fine' }, 'ورود به حساب جادو به‌زودی راه می‌افتد. تا آن موقع همه‌ی فال‌ها بدون ورود کار می‌کنند.'));
     body.replaceChildren(
       i.bot ? telegramBox({ onDone }) : h('p', { class: 'fine' }, 'ورود با تلگرام به‌زودی راه می‌افتد.'),
       h('div', { class: 'or' }, h('span', {}, 'یا با ایمیل')),
-      emailBox({ onDone }));
+      i.passwords ? emailBox({ onDone }) : h('p', { class: 'fine' }, 'ورود با ایمیل و رمز وقتی باز می‌شود که نشانی امن (https) سایت روشن شود.'));
   }).catch(() => body.replaceChildren(h('p', { class: 'error', role: 'alert' }, OFFLINE),
     kit.button('دوباره امتحان کن', () => { info = null; serverInfo(true); panel.replaceWith(signInPanel({ onDone, intro })); }, null, 'btn-ghost btn-sm')));
   return panel;
@@ -361,7 +363,8 @@ function settings(u) {
       catch (e) { err.textContent = e.message; }
       finally { busy(add, false); }
     }, null, 'btn-ghost btn-sm');
-    mailRow.append(h('p', { class: 'fine' }, 'اگر ایمیل و رمز اضافه کنی، بدون تلگرام هم می‌توانی وارد شوی.'),
+    if (info && !info.passwords) mailRow.append(h('p', { class: 'fine' }, 'افزودن ایمیل و رمز وقتی باز می‌شود که نشانی امن (https) سایت روشن شود.'));
+    else mailRow.append(h('p', { class: 'fine' }, 'اگر ایمیل و رمز اضافه کنی، بدون تلگرام هم می‌توانی وارد شوی.'),
       h('label', { class: 'field' }, h('span', {}, 'ایمیل'), email), h('label', { class: 'field' }, h('span', {}, 'رمز (دست‌کم ۸ حرف)'), pass), err, h('div', { class: 'btn-row' }, add));
   } else {
     mailRow.append(h('p', { dir: 'ltr', class: 'mail-line' }, u.email));

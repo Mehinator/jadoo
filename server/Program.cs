@@ -88,7 +88,8 @@ app.MapGet("/api/health", (HttpContext ctx, Telegram tg, Fortunes f, Mailer mail
     mail = mail.Configured,
     data = Path.GetFileName(Path.GetDirectoryName(db.Path)),
 }));
-app.MapGet("/api/info", async (Telegram tg, Mailer mail) => Results.Ok(new { bot = tg.Configured ? await tg.Username() : null, mail = mail.Configured }))
+app.MapGet("/api/info", async (HttpContext ctx, Telegram tg, Mailer mail) =>
+        Results.Ok(new { bot = tg.Configured ? await tg.Username() : null, mail = mail.Configured, passwords = Auth.PasswordsAllowed(ctx) }))
     .RequireRateLimiting("api");
 
 Stats.Map(app);
