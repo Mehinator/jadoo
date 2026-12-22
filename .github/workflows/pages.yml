@@ -31,6 +31,7 @@ jobs:
         with:
           node-version: 20
       - name: Build
+        id: build
         run: node build-single.cjs
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
@@ -38,8 +39,9 @@ jobs:
           path: dist/web
       - id: deployment
         uses: actions/deploy-pages@v4
+      # Runs even if the GitHub Pages deploy above failed, so one host being down does not hold back the other.
       - name: Copy to jadoo.tryasp.net
-        if: env.HAS_TRYASP == 'true'
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && env.HAS_TRYASP == 'true' }}
         uses: SamKirkland/FTP-Deploy-Action@110f9186c050f71550953127052e77650219c287 # v4.4.0
         with:
           server: site118976.siteasp.net
@@ -49,5 +51,5 @@ jobs:
           local-dir: dist/web/
           server-dir: wwwroot/
       - name: Note when jadoo.tryasp.net was skipped
-        if: env.HAS_TRYASP != 'true'
+        if: ${{ !cancelled() && env.HAS_TRYASP != 'true' }}
         run: echo "::notice::jadoo.tryasp.net was not updated - add the repository secret MONSTERASP_FTP_PASSWORD."
