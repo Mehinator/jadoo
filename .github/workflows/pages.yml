@@ -1,5 +1,6 @@
-# Builds the site on every push to main, publishes it on GitHub Pages,
-# then copies the same files to jadoo.tryasp.net (MonsterASP) over FTPS.
+# Builds the site on every push to main and publishes it on GitHub Pages.
+# Then it publishes the server (site + /api + Telegram bot) to jadoo.tryasp.net (MonsterASP) over FTPS
+# and, when the bot token is set and HTTPS works, points the Telegram bot at it.
 name: Publish site
 
 on:
@@ -23,33 +24,120 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     env:
-      # true once the repository secret MONSTERASP_FTP_PASSWORD exists; the password itself stays out of env.
+      # Only whether these secrets exist; the values stay out of env until a step needs them.
       HAS_TRYASP: ${{ secrets.MONSTERASP_FTP_PASSWORD != '' }}
+      HAS_BOT: ${{ secrets.TELEGRAM_BOT_TOKEN != '' }}
+      SITE: jadoo.tryasp.net
+      FTP_HOST: site118976.siteasp.net
+      FTP_USER: site118976
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
       - name: Build
         id: build
-        run: node build-single.cjs
+        run: |
+          node build-single.cjs
+          node tools/bot-data.mjs
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist/web
       - id: deployment
         uses: actions/deploy-pages@v4
-      # Runs even if the GitHub Pages deploy above failed, so one host being down does not hold back the other.
-      - name: Copy to jadoo.tryasp.net
+
+      # Everything below runs even if the GitHub Pages deploy failed, so one host being down does not hold back the other.
+      - uses: actions/setup-dotnet@v4
         if: ${{ !cancelled() && steps.build.outcome == 'success' && env.HAS_TRYASP == 'true' }}
+        with:
+          dotnet-version: 10.0.x
+      - name: Build the server
+        id: server
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && env.HAS_TRYASP == 'true' }}
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          JADOO_ADMINS: ${{ secrets.JADOO_ADMINS }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          SMTP_FROM: ${{ secrets.SMTP_FROM }}
+        run: |
+          dotnet publish server -c Release -o out --nologo
+          # MonsterASP runs Windows: keep only the Windows builds of SQLite.
+          find out/runtimes -mindepth 1 -maxdepth 1 ! -name 'win-*' -exec rm -rf {} +
+          cp -r dist/web out/wwwroot
+          # HTTPS on the free plan is switched on by MonsterASP support; until then the server stays on http.
+          if curl -sS -o /dev/null --max-time 25 "https://$SITE/"; then https=true; else https=false; fi
+          echo "https=$https" >> "$GITHUB_OUTPUT"
+          if [ "$https" = true ]; then url="https://$SITE"; else url="http://$SITE"; fi
+          # secrets.json sits beside the DLLs, outside the web root, so it is never served.
+          jq -n --arg url "$url" --argjson https "$https" --arg token "$TELEGRAM_BOT_TOKEN" --arg admins "$JADOO_ADMINS" \
+            --arg host "$SMTP_HOST" --arg port "${SMTP_PORT:-587}" --arg user "$SMTP_USER" --arg password "$SMTP_PASSWORD" --arg from "$SMTP_FROM" \
+            '{Site: {PublicUrl: $url, ForceHttps: $https}, Telegram: {Token: $token}, Admins: $admins,
+              Smtp: {Host: $host, Port: ($port | tonumber), User: $user, Password: $password, From: $from}}' > out/secrets.json
+          echo "Server built; site address: $url"
+      - name: Take jadoo.tryasp.net offline for the update
+        id: offline
+        if: ${{ !cancelled() && steps.server.outcome == 'success' }}
+        env:
+          FTP_PASSWORD: ${{ secrets.MONSTERASP_FTP_PASSWORD }}
+        run: |
+          # app_offline.htm stops the app so its DLLs can be replaced, and shows readers this page meanwhile.
+          printf 'machine %s login %s password %s\n' "$FTP_HOST" "$FTP_USER" "$FTP_PASSWORD" > ~/.netrc
+          chmod 600 ~/.netrc
+          cat > app_offline.htm <<'HTML'
+          <!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>جادو</title></head>
+          <body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#100b1b;color:#fcf8ff;font:18px/1.9 Tahoma,sans-serif;text-align:center">
+          <p>جادو در حال به‌روزرسانی است.<br>یک دقیقه‌ی دیگر دوباره سر بزن.</p></body></html>
+          HTML
+          curl -sS --ssl-reqd --netrc -T app_offline.htm "ftp://$FTP_HOST/wwwroot/"
+          sleep 5
+      - name: Copy to jadoo.tryasp.net
+        id: upload
+        if: ${{ !cancelled() && steps.offline.outcome == 'success' }}
         uses: SamKirkland/FTP-Deploy-Action@110f9186c050f71550953127052e77650219c287 # v4.4.0
         with:
           server: site118976.siteasp.net
           username: site118976
           password: ${{ secrets.MONSTERASP_FTP_PASSWORD }}
           protocol: ftps
-          local-dir: dist/web/
+          local-dir: out/
           server-dir: wwwroot/
-      - name: Note when jadoo.tryasp.net was skipped
-        if: ${{ !cancelled() && env.HAS_TRYASP != 'true' }}
-        run: echo "::notice::jadoo.tryasp.net was not updated - add the repository secret MONSTERASP_FTP_PASSWORD."
+          exclude: |
+            **/.git*
+            **/.git*/**
+            App_Data/**
+            logs/**
+      - name: Bring jadoo.tryasp.net back
+        if: ${{ always() && steps.offline.outcome != 'skipped' }}
+        run: curl -sS --ssl-reqd --netrc "ftp://$FTP_HOST/" -Q "DELE /wwwroot/app_offline.htm" -o /dev/null
+      - name: Check the server
+        if: ${{ !cancelled() && steps.upload.outcome == 'success' }}
+        env:
+          HTTPS: ${{ steps.server.outputs.https }}
+        run: |
+          if [ "$HTTPS" = true ]; then base="https://$SITE"; else base="http://$SITE"; fi
+          # The first request starts the app, which can take a little while on the shared host.
+          curl -sS --fail --retry 12 --retry-delay 5 --retry-all-errors --max-time 30 "$base/api/health"
+          echo
+      - name: Register the Telegram bot
+        if: ${{ !cancelled() && steps.upload.outcome == 'success' && env.HAS_BOT == 'true' && steps.server.outputs.https == 'true' }}
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+        run: |
+          # The server checks this proof (derived from the token) and then sets its own webhook, menu and description.
+          proof=$(printf '%s' jadoo-setup | openssl dgst -sha256 -hmac "$TELEGRAM_BOT_TOKEN" -r | cut -d' ' -f1)
+          echo "::add-mask::$proof"
+          result=$(curl -sS --fail-with-body --retry 3 --retry-delay 5 -X POST -H "X-Jadoo-Setup: $proof" "https://$SITE/api/telegram/setup")
+          echo "$result"
+          echo "$result" | jq -e '.webhook == true' > /dev/null || { echo "::error::Telegram did not accept the webhook."; exit 1; }
+      - name: Notes
+        if: ${{ !cancelled() }}
+        env:
+          HTTPS: ${{ steps.server.outputs.https }}
+        run: |
+          [ "$HAS_TRYASP" = true ] || echo "::notice::jadoo.tryasp.net was not updated - add the repository secret MONSTERASP_FTP_PASSWORD."
+          [ "$HAS_TRYASP" != true ] || [ "$HTTPS" = true ] || echo "::notice::HTTPS is off on jadoo.tryasp.net: password sign-in, the Telegram bot and sign-in from GitHub Pages wait for it. Ask MonsterASP support to turn it on."
+          [ "$HAS_BOT" = true ] || echo "::notice::The Telegram bot is off - add the repository secret TELEGRAM_BOT_TOKEN."

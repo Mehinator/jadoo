@@ -9,7 +9,8 @@ const read = p => fs.readFileSync(path.join(root, p), 'utf8');
 const ORDER = [
   'js/core.js', 'js/data/daily.js', 'js/data/tarot.js', 'js/data/names.js', 'js/data/dreams.js', 'js/data/iching.js', 'js/data/runes.js',
   'js/tools/decide.js', 'js/tools/iran.js', 'js/tools/west.js', 'js/tools/east.js', 'js/tools/africa.js',
-  'js/tools/love.js', 'js/tools/nordic.js', 'js/tools/birth.js', 'js/tools/magic.js', 'js/tools/tricks.js', 'js/tools/stories.js', 'js/app.js',
+  'js/tools/love.js', 'js/tools/nordic.js', 'js/tools/birth.js', 'js/tools/magic.js', 'js/tools/tricks.js', 'js/tools/stories.js',
+  'js/api.js', 'js/account.js', 'js/admin.js', 'js/app.js',
 ];
 const varOf = p => 'M_' + p.replace(/^js\//, '').replace(/\.js$/, '').replace(/\W/g, '_');
 
@@ -23,7 +24,7 @@ function wrap(file) {
     return what.startsWith('{') ? `const ${what.replace(/\s+/g, ' ')} = ${varOf(dep)};` : `const ${what} = ${varOf(dep)}.default;`;
   });
   code = code.replace(/^export default /m, () => { names.push('default: __default'); return 'const __default = '; });
-  code = code.replace(/^export (async function|function|const|let) (\w+)/gm, (_, kind, n) => { names.push(n); return `${kind} ${n}`; });
+  code = code.replace(/^export (async function|function|const|let|class) (\w+)/gm, (_, kind, n) => { names.push(n); return `${kind} ${n}`; });
   code = code.replace(/^export \{([^}]+)\};?$/gm, (_, list) => { names.push(...list.split(',').map(s => s.trim())); return ''; });
   if (/^\s*(import|export)\s/m.test(code)) throw new Error(`${file}: an import or export was not converted`);
   return `const ${varOf(file)} = (() => {\n${code}\nreturn { ${names.join(', ')} };\n})();`;
@@ -129,6 +130,6 @@ fs.writeFileSync(path.join(web,'index.html'),online);
 fs.copyFileSync(path.join(root,'icon.svg'),path.join(web,'icon.svg'));
 fs.copyFileSync(path.join(root,'manifest.webmanifest'),path.join(web,'manifest.json'));
 const sw = read('sw.js').replace(/const appFiles = \[[\s\S]*?\];/, 'const appFiles = ' + JSON.stringify(files) + ';')
-  .replace("'jadoo-v2'", "'jadoo-web-v4'");
+  .replace("'jadoo-v2'", "'jadoo-web-v5'");
 fs.writeFileSync(path.join(web,'sw.js'),sw);
 console.log('dist/web/index.html:', Buffer.byteLength(online), 'bytes');

@@ -146,4 +146,6 @@ const cookie = {
   },
 };
 
+// The Telegram bot reads these too (tools/bot-data.mjs).
+export { COOKIES };
 export default [iching, chinese, cookie];

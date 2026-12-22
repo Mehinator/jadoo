@@ -8,3 +8,14 @@ dist/
 # Local tools
 .claude/
 node_modules/
+
+# Server build output, local database and generated bot data (CI makes bot-data.json from the site's lists)
+server/bin/
+server/obj/
+server/App_Data/
+server/Data/bot-data.json
+server/secrets.json
+out/
+*.db
+*.db-shm
+*.db-wal

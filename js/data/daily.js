@@ -121,6 +121,9 @@ export const COLORS = [
 ];
 const HOURS = ['صبح زود', 'پیش از ظهر', 'نزدیک ظهر', 'عصر', 'غروب', 'سر شب'];
 
+// The Telegram bot uses the same lists, so its daily reading matches the site (tools/bot-data.mjs).
+export { LOVE, WORK, HEALTH, MSG, HOURS };
+
 /** slot (a birth month, 1–12) shifts every list, so the twelve signs never share a line on the same day. */
 export function dailyReading(seed, slot = 0) {
   const r = seeded(seed), at = arr => arr[(Math.floor(r() * arr.length) + slot) % arr.length];

@@ -55,6 +55,9 @@ async function yesNo(ritual, stageArt) {
   return { v: up ? 'yes' : 'no', how: `کارت «${c.fa}» ${up ? 'سرپا' : 'وارونه'} آمد: ${up ? c.up : c.rev}` };
 }
 
+// The Telegram bot reads these too (tools/bot-data.mjs).
+export { ORB, SECRET };
+
 export const tarotMini = (c, rev) => h('div', { class: 'tcard' + (rev ? ' rev' : '') },
   h('span', { class: 'num' }, c.r), h('span', { class: 'glyph', 'aria-hidden': 'true' }, c.g),
   h('div', {}, h('div', { class: 'nm' }, c.fa), h('div', { class: 'en' }, rev ? 'وارونه' : c.en)));

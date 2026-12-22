@@ -4,7 +4,7 @@ const appFiles = [
   './', 'index.html', 'icon.svg', 'manifest.webmanifest', 'css/style.css',
   ...['hero', 'gallery', 'stories', 'legends', 'mystic'].map(k => 'assets/' + k + '.webp'),
   ...['vazirmatn', 'amiri', 'amiri-bold'].map(k => 'assets/' + k + '.woff2'),
-  'js/app.js', 'js/core.js', 'js/data/hafez.json',
+  'js/app.js', 'js/core.js', 'js/api.js', 'js/account.js', 'js/admin.js', 'js/data/hafez.json',
   ...['daily','tarot','names','dreams','iching','runes'].map(k => 'js/data/' + k + '.js'),
   ...['decide','iran','west','east','africa','love','nordic','birth','magic','tricks','stories'].map(k => 'js/tools/' + k + '.js')
 ];

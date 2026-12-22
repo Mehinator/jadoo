@@ -12,6 +12,9 @@ import birth from './tools/birth.js';
 import magic from './tools/magic.js';
 import tricks from './tools/tricks.js';
 import stories from './tools/stories.js';
+import { api, track } from './api.js';
+import { initAccount, accountPage, resetPage, verifyPage, saveButton, stateChanged } from './account.js';
+import { adminPage } from './admin.js';
 
 const TOOLS = [...iran, ...west, ...love, ...birth, ...stories, ...decide, ...magic, ...tricks, ...nordic, ...east, ...africa];
 const byId = new Map(TOOLS.map(t => [t.id, t]));
@@ -47,6 +50,9 @@ const paths = {
   check:'m4 12 5 5L20 6', save:'M12 3v12m-5-5 5 5 5-5M3 16v5h18v-5',
   grid:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
   cup:'M3 10h14v4a7 7 0 0 1-14 0Zm14 1h2a3 3 0 0 1 0 6h-3M7 7Q5 6 7 3m5 4q-2-1 0-4',
+  user:'M16.25 7.25a4.25 4.25 0 1 1-8.5 0a4.25 4.25 0 1 1 8.5 0ZM3.5 21q.8-6.5 8.5-6.5t8.5 6.5',
+  bookmark:'M6 3h12v18l-6-4.5L6 21Z', send:'M21.5 3 2.5 10.6l7 2.6 2.7 7.8ZM9.5 13.2 21.5 3',
+  logout:'M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10', chart:'M4 20V11m6 9V4m6 16v-6m5 6H3',
 };
 function icon(key, size = 21) {
   const box = h('span', { class:'ico', 'aria-hidden':'true' });
@@ -95,6 +101,7 @@ function heart(t) {
     const saved = favorites(), add = !saved.has(t.id);
     if (add) saved.add(t.id); else saved.delete(t.id);
     store.set('favorites',[...saved]);
+    stateChanged();
     document.querySelectorAll(`[data-fav="${t.id}"]`).forEach(b => paintHeart(b,t,add));
     if (current() === 'favorites') {
       const row = el.closest('.tile');
@@ -239,16 +246,17 @@ function aboutPage() {
     ['فال‌ها چطور ساخته می‌شوند؟','کارت‌ها، غزل‌ها و نشانه‌ها را مرورگر به قرعه انتخاب می‌کند. در فال‌های نام و تولد، حروف یا تاریخ ورودی را به عدد تبدیل می‌کنیم. تعبیرها متن‌های سرگرم‌کننده‌اند و از آینده یا احساس واقعی دیگران خبر نمی‌دهند.'],
     ['چرا فال امروز تکرار می‌شود؟','تاریخ محلی دستگاه، پیام روز را تعیین می‌کند. فال امروز برای همه یکسان است. در طالع‌بینی ماه تولد، هر ماه پیام مخصوص خودش را دارد. فردا پیام تازه‌ای می‌گیری.'],
     ['چطور نتیجه‌ام را نگه دارم؟','قلب کنار عنوان، خودِ فال یا بازی را در علاقه‌مندی‌ها نگه می‌دارد. برای داشتن تصویر نتیجه، دکمهٔ «ذخیره برای استوری» را زیر پاسخ بزن. پیش از اشتراک‌گذاری بررسی کن چه اطلاعاتی روی تصویر آمده است.'],
-    ['چه اطلاعاتی ذخیره می‌شود؟','نام‌ها و نیت‌ها را به سرور نمی‌فرستیم. مرورگر می‌تواند تاریخ تولد، تنظیم صدا، علاقه‌مندی‌ها، روزهای بازدید، فال‌های امتحان‌شده و پیشرفت بازی‌ها را روی همین دستگاه نگه دارد. در مرور خصوصی ممکن است با بستن صفحه این موارد پاک شوند.'],
+    ['چه اطلاعاتی ذخیره می‌شود؟','نام‌ها و نیت‌هایی که در فال‌ها می‌نویسی به سرور فرستاده نمی‌شوند، مگر خودت فالی را در «فال‌های من» ذخیره کنی. مرورگر تاریخ تولد، تنظیم صدا، علاقه‌مندی‌ها، روزهای بازدید و پیشرفت بازی‌ها را روی همین دستگاه نگه می‌دارد. سرور جادو فقط می‌شمارد کدام صفحه‌ها باز شده‌اند، از کجا آمده‌اند و با موبایل یا کامپیوتر؛ بدون کوکی و بدون نگه داشتن IP، و هیچ‌کس را از یک روز تا روز دیگر دنبال نمی‌کند.'],
+    ['حساب جادو چه چیزی را نگه می‌دارد؟','ورود اختیاری است و همه‌ی فال‌ها بدون آن هم کار می‌کنند. اگر وارد شوی، سرور نام، ایمیل یا شناسه‌ی تلگرام، تاریخ تولد (اگر بنویسی)، فال‌های ذخیره‌شده، علاقه‌مندی‌ها و فال‌های امتحان‌شده‌ات را نگه می‌دارد تا روی هر دستگاهی یکی باشند. رمز فقط به‌صورت درهم‌شده ذخیره می‌شود. از صفحه‌ی «حساب من» می‌توانی همه‌ی این‌ها را برای همیشه پاک کنی.'],
     ['چطور رتبه‌ام را بالا ببرم؟','هر فال یا بازی که برای اولین بار به نتیجه برسانی، یک امتیاز دارد. تکرار آن امتیاز تازه ندارد. همه را که امتحان کنی، به رتبهٔ «افسانه‌ی جادو» می‌رسی.'],
     ['متن شعرها و تعبیرها از کجاست؟','۴۹۵ غزل حافظ از گنجور آمده‌اند. برداشت کوتاه را جادو با توجه به واژه‌های پررنگ در هر غزل انتخاب می‌کند. متن قصه‌ها و تعبیرهای جادو خوانشی آزاد و خیال‌پردازانه است.'],
   ];
   const clean = button('پاک کردن داده‌های جادو',()=>{
     const dlg = h('dialog',{class:'sheet erase','aria-label':'پاک کردن داده‌ها'},
       h('h2',{},'داده‌های جادو پاک شوند؟'),
-      h('p',{},'علاقه‌مندی‌ها، پیشرفت، تاریخ تولد و تنظیمات این مرورگر پاک می‌شوند. این کار قابل بازگشت نیست.'),
-      h('div',{class:'btn-row'},button('انصراف',()=>dlg.close(),null,'btn-ghost'),button('پاک کن',()=>{
-        store.clear(); paintSound(); dlg.close(); main.replaceChildren(aboutPage()); notify('داده‌های جادو پاک شدند.');
+      h('p',{},'علاقه‌مندی‌ها، پیشرفت، تاریخ تولد و تنظیمات این مرورگر پاک می‌شوند و از حساب جادو هم خارج می‌شوی. این کار قابل بازگشت نیست. فال‌های ذخیره‌شده در حساب سر جایشان می‌مانند؛ برای پاک کردن آن‌ها، حساب را از صفحه‌ی «حساب من» پاک کن.'),
+      h('div',{class:'btn-row'},button('انصراف',()=>dlg.close(),null,'btn-ghost'),button('پاک کن',async ()=>{
+        await signOutQuietly(); store.clear(); paintSound(); dlg.close(); main.replaceChildren(aboutPage()); notify('داده‌های جادو پاک شدند.');
       })));
     document.body.append(dlg); dlg.onclose=()=>dlg.remove(); dlg.showModal();
   },null,'btn-sm btn-ghost');
@@ -258,6 +266,11 @@ function aboutPage() {
     qa.map(([q,a])=>h('details',{class:'about'},h('summary',{},q),h('p',{},a)))),
     h('div',{class:'group'},heading('حریم خصوصی','eye'),h('p',{class:'lead'},'برای حذف اطلاعاتی که جادو روی این مرورگر نگه داشته است، از دکمهٔ زیر استفاده کن.'),clean));
 }
+/** Ends this device's session on the server before local data is erased; offline it simply forgets it. */
+async function signOutQuietly() {
+  if (!store.get('token')) return;
+  try { await api('/auth/logout', { method:'POST', timeout:5000 }); } catch { /* offline */ }
+}
 
 function toolPage(t) {
   const cat=catOf(t);
@@ -266,15 +279,15 @@ function toolPage(t) {
   const ui = {
     result(nodes, share) {
       if (!stage.isConnected) return;
-      const actions=h('div',{class:'result-actions'}, share ? shareButton(share) : null,
+      const actions=h('div',{class:'result-actions'}, share ? shareButton(share) : null, saveButton(t, result),
         button('فال تصادفی',randomTool,'shuffle','btn-ghost btn-sm'),h('a',{class:'btn btn-sm',href:'#all'},'همه فال‌ها'));
       const seen=seenSet(), before=rankOf(seen.size).name;
-      seen.add(t.id); store.set('seen',[...seen]);
+      seen.add(t.id); store.set('seen',[...seen]); stateChanged(); track(t.id,'r');
       const after=rankOf(seen.size).name;
-      const up=after!==before ? h('p',{class:'rankup',role:'status'},`به رتبهٔ «${after}» رسیدی!`):null;
+      const up=after!==before ? h('p',{class:'rankup',role:'status','data-skip':true},`به رتبهٔ «${after}» رسیدی!`):null;
       chime(up?'rank':'reveal');
-      const caption=h('div',{class:'reading-name'},h('span',{class:'thumb'},art(t.id)),t.title);
-      result.replaceChildren(...[caption,up,nodes].flat().filter(Boolean),h('p',{class:'fine'},'فقط برای سرگرمی'), actions);
+      const caption=h('div',{class:'reading-name','data-skip':true},h('span',{class:'thumb'},art(t.id)),t.title);
+      result.replaceChildren(...[caption,up,nodes].flat().filter(Boolean),h('p',{class:'fine','data-skip':true},'فقط برای سرگرمی'), actions);
       result.hidden=false;
       result.focus({preventScroll:true});
       result.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
@@ -306,9 +319,31 @@ const nav = document.getElementById('nav');
 const soundBtn = document.getElementById('sound');
 const searchBtn = document.getElementById('search');
 const favLink = document.querySelector('.fav-link');
+const accountLink = document.getElementById('account');
 const metaDesc=document.querySelector('meta[name=description]');
 const defaultDesc=metaDesc.content;
-const titles = {all:'همه فال‌ها', about:'درباره جادو', daily:'فال امروز من', favorites:'علاقه‌مندی‌ها'};
+const titles = {all:'همه فال‌ها', about:'درباره جادو', daily:'فال امروز من', favorites:'علاقه‌مندی‌ها', me:'حساب من', login:'ورود به جادو', admin:'پنل مدیریت', reset:'رمز تازه', verify:'تأیید ایمیل'};
+const PAGES = {home:'خانه', ...titles};
+/** Page names for the admin panel's lists ("hafez" → «فال حافظ», "all/iran" → «همه فال‌ها · فال‌های ایرانی»). */
+const titleOf = path => {
+  const [a, b] = path.split('/');
+  if (byId.has(a)) return byId.get(a).title;
+  if (a === 'all' && b) return 'همه فال‌ها · ' + (CATS.find(c => c[0] === b)?.[1] || b);
+  return PAGES[a] || path;
+};
+const kit = { icon, button, notify, back, heading, progress, titleOf, refresh };
+/** Redraws the page after sign-in or a sync. A tool page keeps its result: only its hearts are repainted. */
+function refresh() {
+  const id = current().split('/')[0];
+  if (byId.has(id)) {
+    const fav = favorites();
+    document.querySelectorAll('[data-fav]').forEach(b => paintHeart(b, byId.get(b.dataset.fav), fav.has(b.dataset.fav)));
+    return;
+  }
+  const y = scrollY;
+  route(true, true);
+  scrollTo(0, y);
+}
 const setNav = open => {
   menu.setAttribute('aria-expanded',String(open));
   menu.replaceChildren(icon(open?'close':'menu'));
@@ -328,15 +363,19 @@ function focusSearch() {
   }
 }
 let focusPending=false;
-function route(initial=false) {
+function route(initial=false, quiet=false) {
   setNav(false);
   const [id,cat]=current().split('/');
   const t=byId.get(id);
   const page = t ? toolPage(t) : id==='all' ? catalog(cat,history.state?.query) :
-    id==='daily' ? dailyPage() : id==='favorites' ? favoritesPage() : id==='about' ? aboutPage() : home();
+    id==='daily' ? dailyPage() : id==='favorites' ? favoritesPage() : id==='about' ? aboutPage() :
+    id==='me' || id==='login' ? accountPage() : id==='admin' ? adminPage(kit) :
+    id==='reset' && cat ? resetPage(cat) : id==='verify' && cat ? verifyPage(cat) : home();
   main.replaceChildren(page);
-  const active = ['dreams','daily','favorites','about','all'].includes(id) ? id : t ? 'all' : '';
-  for(const a of [...nav.children, favLink]) {
+  // Count the page, never the token in a #reset or #verify link, and not the admin's own visits to the panel.
+  if (!quiet && id !== 'admin') track(t ? t.id : id==='all' && CATS.some(c=>c[0]===cat) ? 'all/'+cat : id==='login' ? 'me' : Object.hasOwn(titles,id) ? id : '');
+  const active = ['dreams','daily','favorites','about','all','me'].includes(id) ? id : id==='login' ? 'me' : t ? 'all' : '';
+  for(const a of [...nav.children, favLink, accountLink]) {
     if (a.getAttribute('href') === '#'+active) a.setAttribute('aria-current','page');
     else a.removeAttribute('aria-current');
   }
@@ -353,6 +392,7 @@ menu.onclick=()=>setNav(!nav.classList.contains('open'));
 searchBtn.replaceChildren(icon('search'));
 searchBtn.onclick=focusSearch;
 favLink.prepend(icon('heart',18));
+initAccount(kit);
 document.querySelector('.skip').onclick=e=>{ e.preventDefault(); main.focus(); };
 document.addEventListener('keydown',e=>{
   if (e.key==='Escape' && nav.classList.contains('open')) {setNav(false);menu.focus();}
