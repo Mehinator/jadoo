@@ -20,7 +20,15 @@ export const sleep = ms => new Promise(r => setTimeout(r, matchMedia('(prefers-r
 
 /* ── Randomness ── */
 export function rand(n) { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; }
-export const pick = arr => arr[rand(arr.length)];
+/** Random item that skips the ones this same list gave most recently (about half the list), so tries in a row don't repeat. Two-item lists stay a plain coin toss. */
+const recent = new WeakMap();
+export function pick(arr) {
+  const keep = (arr.length - 1) >> 1, last = recent.get(arr) || [];
+  const free = arr.map((_, i) => i).filter(i => !last.includes(i));
+  const i = free[rand(free.length)];
+  recent.set(arr, keep ? [...last, i].slice(-keep) : []);
+  return arr[i];
+}
 export function shuffle(arr) { const a = [...arr]; for (let i = a.length - 1; i > 0; i--) { const j = rand(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 /** Deterministic RNG from a string: same seed → same reading (daily fortunes). */
 export function seeded(str) {
