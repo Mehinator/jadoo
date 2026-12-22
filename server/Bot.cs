@@ -233,6 +233,15 @@ public sealed class Bot(Db db, Telegram tg, Fortunes f, IConfiguration config, I
             Buttons(("یک سؤال دیگر", "yn", null), ("تصمیم‌ساز در سایت", null, Link("decide"))));
     }
 
+    /// <summary>The Persian command menu and the text Telegram shows before the first /start.</summary>
+    public static async Task<JsonNode?> SetMenu(Telegram tg)
+    {
+        var commands = await tg.Call("setMyCommands", new { commands = Commands });
+        await tg.Call("setMyDescription", new { description = "فال حافظ، کارت تاروت، فال روزانه‌ی ماه تولد، کلوچه‌ی بخت و گوی آره یا نه؛ همه فقط برای سرگرمی. با این ربات می‌توانی وارد سایت جادو هم بشوی." });
+        await tg.Call("setMyShortDescription", new { short_description = "فال حافظ، تاروت و فال روزانه؛ فقط برای سرگرمی." });
+        return commands;
+    }
+
     public static void Map(WebApplication app)
     {
         app.MapPost("/api/telegram", async (HttpContext ctx, Telegram tg, Bot bot) =>
@@ -257,9 +266,7 @@ public sealed class Bot(Db db, Telegram tg, Fortunes f, IConfiguration config, I
                 allowed_updates = new[] { "message", "callback_query" },
                 max_connections = 10,
             });
-            var commands = await tg.Call("setMyCommands", new { commands = Commands });
-            await tg.Call("setMyDescription", new { description = "فال حافظ، کارت تاروت، فال روزانه‌ی ماه تولد، کلوچه‌ی بخت و گوی آره یا نه؛ همه فقط برای سرگرمی. با این ربات می‌توانی وارد سایت جادو هم بشوی." });
-            await tg.Call("setMyShortDescription", new { short_description = "فال حافظ، تاروت و فال روزانه؛ فقط برای سرگرمی." });
+            var commands = await SetMenu(tg);
             var info = await tg.Call("getWebhookInfo", new { }) as JsonObject;
             return Results.Json(new
             {

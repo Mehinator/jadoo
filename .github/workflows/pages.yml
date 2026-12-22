@@ -1,6 +1,6 @@
 # Builds the site on every push to main and publishes it on GitHub Pages.
 # Then it publishes the server (site + /api + Telegram bot) to jadoo.tryasp.net (MonsterASP) over FTPS
-# and, when the bot token is set and HTTPS works, points the Telegram bot at it.
+# With HTTPS the Telegram bot gets a webhook; without it the server fetches the bot's messages itself (polling).
 name: Publish site
 
 on:
@@ -139,5 +139,5 @@ jobs:
           HTTPS: ${{ steps.server.outputs.https }}
         run: |
           [ "$HAS_TRYASP" = true ] || echo "::notice::jadoo.tryasp.net was not updated - add the repository secret MONSTERASP_FTP_PASSWORD."
-          [ "$HAS_TRYASP" != true ] || [ "$HTTPS" = true ] || echo "::notice::HTTPS is off on jadoo.tryasp.net: password sign-in, the Telegram bot and sign-in from GitHub Pages wait for it. Ask MonsterASP support to turn it on."
+          [ "$HAS_TRYASP" != true ] || [ "$HTTPS" = true ] || echo "::notice::HTTPS is off on jadoo.tryasp.net: the bot fetches its messages itself; password sign-in and accounts on the GitHub Pages copy wait for HTTPS."
           [ "$HAS_BOT" = true ] || echo "::notice::The Telegram bot is off - add the repository secret TELEGRAM_BOT_TOKEN."

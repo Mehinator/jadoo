@@ -15,6 +15,7 @@ builder.Services.AddSingleton<Admins>();
 builder.Services.AddSingleton<Mailer>();
 builder.Services.AddSingleton<Fortunes>();
 builder.Services.AddSingleton<Bot>();
+builder.Services.AddHostedService<BotPoller>();
 builder.Services.AddSingleton(sp => new Telegram(config, new HttpClient { Timeout = TimeSpan.FromSeconds(10) }, sp.GetRequiredService<ILogger<Telegram>>(), sp.GetRequiredService<IHostEnvironment>()));
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping);
 
@@ -84,6 +85,8 @@ app.MapGet("/api/health", (HttpContext ctx, Telegram tg, Fortunes f, Mailer mail
     version = typeof(Db).Assembly.GetName().Version?.ToString(),
     https = ctx.Request.IsHttps,
     bot = tg.Configured,
+    botMode = tg.Mode,
+    lastPoll = tg.LastPoll,
     botData = f.Loaded,
     mail = mail.Configured,
     data = Path.GetFileName(Path.GetDirectoryName(db.Path)),

@@ -1,0 +1,18 @@
+# The free MonsterASP plan stops the app after a few idle hours or a restart, and a stopped app runs no Telegram bot.
+# The server keeps itself awake once running; this call starts it again if the host stopped it.
+name: Keep the bot awake
+
+on:
+  schedule:
+    - cron: '*/20 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  wake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Call jadoo.tryasp.net
+        run: curl -sS --max-time 60 --retry 3 --retry-delay 10 --retry-all-errors http://jadoo.tryasp.net/api/health
