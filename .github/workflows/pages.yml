@@ -1,4 +1,5 @@
-# Builds the site and publishes it on GitHub Pages on every push to main.
+# Builds the site on every push to main, publishes it on GitHub Pages,
+# then copies the same files to jadoo.tryasp.net (MonsterASP) over FTPS.
 name: Publish site
 
 on:
@@ -21,6 +22,9 @@ jobs:
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
+    env:
+      # true once the repository secret MONSTERASP_FTP_PASSWORD exists; the password itself stays out of env.
+      HAS_TRYASP: ${{ secrets.MONSTERASP_FTP_PASSWORD != '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -34,3 +38,16 @@ jobs:
           path: dist/web
       - id: deployment
         uses: actions/deploy-pages@v4
+      - name: Copy to jadoo.tryasp.net
+        if: env.HAS_TRYASP == 'true'
+        uses: SamKirkland/FTP-Deploy-Action@110f9186c050f71550953127052e77650219c287 # v4.4.0
+        with:
+          server: site118976.siteasp.net
+          username: site118976
+          password: ${{ secrets.MONSTERASP_FTP_PASSWORD }}
+          protocol: ftps
+          local-dir: dist/web/
+          server-dir: wwwroot/
+      - name: Note when jadoo.tryasp.net was skipped
+        if: env.HAS_TRYASP != 'true'
+        run: echo "::notice::jadoo.tryasp.net was not updated - add the repository secret MONSTERASP_FTP_PASSWORD."
