@@ -285,7 +285,7 @@ public static partial class Auth
         // Telegram sign-in: the site gets a one-time code, the reader confirms it in the bot, the site polls for the session.
         auth.MapPost("/telegram/start", async (TgStartReq? req, HttpContext ctx, Db db, Telegram tg) =>
         {
-            if (!tg.Configured) return Err(503, "ورود با تلگرام هنوز راه نیفتاده است.");
+            if (!tg.Live) return Err(503, "ورود با تلگرام هنوز راه نیفتاده است.");
             var bot = await tg.Username();
             if (bot is null) return Err(503, "ربات جادو الان جواب نمی‌دهد. کمی بعد دوباره امتحان کن.");
             var link = req?.Link == true ? FromRequest(ctx) : null;

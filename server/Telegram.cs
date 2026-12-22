@@ -7,11 +7,13 @@ using System.Text.Json.Nodes;
 namespace Jadoo;
 
 /// <summary>A thin Bot API client. The token comes from the TELEGRAM_BOT_TOKEN secret; Telegram:ApiBase points at a fake server in tests.</summary>
-public sealed class Telegram(IConfiguration config, HttpClient http, ILogger<Telegram> log)
+public sealed class Telegram(IConfiguration config, HttpClient http, ILogger<Telegram> log, IHostEnvironment env)
 {
     string Token => config["Telegram:Token"] ?? "";
     string ApiBase => (config["Telegram:ApiBase"] ?? "https://api.telegram.org").TrimEnd('/');
     public bool Configured => Token.Contains(':');
+    /// <summary>Telegram delivers updates only to an HTTPS webhook, so sign-in through the bot waits for HTTPS (a local test bot needs none).</summary>
+    public bool Live => Configured && (Auth.PublicUrl(config).StartsWith("https://") || env.IsDevelopment());
     string? username = null;
 
     /// <summary>The webhook secret is derived from the token, so CI and the server agree without another secret.</summary>

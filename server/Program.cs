@@ -15,7 +15,7 @@ builder.Services.AddSingleton<Admins>();
 builder.Services.AddSingleton<Mailer>();
 builder.Services.AddSingleton<Fortunes>();
 builder.Services.AddSingleton<Bot>();
-builder.Services.AddSingleton(sp => new Telegram(config, new HttpClient { Timeout = TimeSpan.FromSeconds(10) }, sp.GetRequiredService<ILogger<Telegram>>()));
+builder.Services.AddSingleton(sp => new Telegram(config, new HttpClient { Timeout = TimeSpan.FromSeconds(10) }, sp.GetRequiredService<ILogger<Telegram>>(), sp.GetRequiredService<IHostEnvironment>()));
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping);
 
 var origins = config.GetSection("Cors:Origins").Get<string[]>() ?? [];
@@ -89,7 +89,7 @@ app.MapGet("/api/health", (HttpContext ctx, Telegram tg, Fortunes f, Mailer mail
     data = Path.GetFileName(Path.GetDirectoryName(db.Path)),
 }));
 app.MapGet("/api/info", async (HttpContext ctx, Telegram tg, Mailer mail) =>
-        Results.Ok(new { bot = tg.Configured ? await tg.Username() : null, mail = mail.Configured, passwords = Auth.PasswordsAllowed(ctx) }))
+        Results.Ok(new { bot = tg.Live ? await tg.Username() : null, mail = mail.Configured, passwords = Auth.PasswordsAllowed(ctx) }))
     .RequireRateLimiting("api");
 
 Stats.Map(app);
